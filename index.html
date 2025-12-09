@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кітапхана жүйесі</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: linear-gradient(135deg, #4e54c8, #ff758c);
+    padding: 50px;
+  }
+  .container {
+    display: flex;
+    gap: 30px;
+    width: 900px;
+  }
+  .panel {
+    flex: 1;
+    backdrop-filter: blur(15px);
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    color: #fff;
+    min-height: 500px;
+  }
+  h2 { margin-bottom: 15px; }
+  input, select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    margin-bottom: 15px;
+    font-size: 16px;
+    outline: none;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+  }
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(45deg, #4e54c8, #ff758c);
+    transition: 0.3s;
+    margin-right: 10px;
+  }
+  button:hover { transform: scale(1.05); }
+  .message {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    font-weight: bold;
+    min-height: 40px;
+  }
+  ul { margin-top: 10px; }
+  li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Логика слева -->
+  <div class="panel">
+    <h2>Логика Алгоритма</h2>
+    <input type="text" id="bookInput" placeholder="Кітаптың атауын енгізіңіз">
+    <div>
+      <button onclick="borrowBook()">Кітап алу</button>
+      <button onclick="prepareReturn()">Кітапты қайтару</button>
+    </div>
+    <div class="message" id="message"></div>
+    <div id="returnSelectContainer" style="margin-top:15px; display:none;">
+      <select id="returnSelect"></select>
+      <button onclick="returnBook()">Қайтару</button>
+    </div>
+  </div>
+
+  <!-- Состояние читателя справа -->
+  <div class="panel">
+    <h2>Состояние читателя</h2>
+    <p><strong>Кітаптар саны:</strong> <span id="bookCount">0</span></p>
+    <p><strong>Қарыз:</strong> <span id="debt">0</span></p>
+    <ul id="bookList"></ul>
+  </div>
+</div>
+
+<script>
+  // Инициализация книг
+  const booksDB = [
+    { title: "Абай жолы" },
+    { title: "Еңбекқор бала" },
+    { title: "Қазақ хандары" },
+    { title: "Тарих сабағы" }
+  ];
+
+  // Читатель хранится в localStorage
+  let reader = JSON.parse(localStorage.getItem('reader')) || { borrowed: [] };
+
+  function saveReader() {
+    localStorage.setItem('reader', JSON.stringify(reader));
+    updateReaderUI();
+  }
+
+  function updateReaderUI() {
+    const bookList = document.getElementById('bookList');
+    bookList.innerHTML = '';
+    reader.borrowed.forEach(b => {
+      const li = document.createElement('li');
+      li.textContent = b.title;
+      bookList.appendChild(li);
+    });
+    document.getElementById('bookCount').textContent = reader.borrowed.length;
+    document.getElementById('debt').textContent = reader.borrowed.length;
+  }
+
+  function borrowBook() {
+    const input = document.getElementById('bookInput').value.trim();
+    const message = document.getElementById('message');
+
+    if(!input) { message.textContent = "Кітаптың атауын енгізіңіз!"; return; }
+
+    const book = booksDB.find(b => b.title.toLowerCase() === input.toLowerCase());
+    if(!book) { message.textContent = "Кітап жоқ"; return; }
+
+    if(reader.borrowed.find(b => b.title === book.title)) {
+      message.textContent = "Сізде бұл кітап қазір бар. Қарызды өтеңіз.";
+      return;
+    }
+
+    reader.borrowed.push({ title: book.title });
+    message.textContent = "Кітап сізге берілді!";
+    saveReader();
+  }
+
+  function prepareReturn() {
+    const returnContainer = document.getElementById('returnSelectContainer');
+    const returnSelect = document.getElementById('returnSelect');
+    returnSelect.innerHTML = '';
+
+    if(reader.borrowed.length === 0){
+      document.getElementById('message').textContent = "Сізде қайтаруға кітап жоқ";
+      returnContainer.style.display = 'none';
+      return;
+    }
+
+    reader.borrowed.forEach((b,i) => {
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = b.title;
+      returnSelect.appendChild(option);
+    });
+
+    returnContainer.style.display = 'block';
+  }
+
+  function returnBook() {
+    const returnSelect = document.getElementById('returnSelect');
+    const index = parseInt(returnSelect.value);
+    const book = reader.borrowed[index];
+
+    if(!book) { document.getElementById('message').textContent = "Қате!"; return; }
+
+    reader.borrowed.splice(index,1);
+    document.getElementById('message').textContent = `"${book.title}" қайтарылды!`;
+    document.getElementById('returnSelectContainer').style.display = 'none';
+    saveReader();
+  }
+
+  updateReaderUI();
+</script>
+</body>
+</html>
